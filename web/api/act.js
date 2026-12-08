@@ -1,3 +1,4 @@
+const { withSentry } = require('../lib/sentry');
 // The target of the buttons in alert emails. GET only SHOWS what the button would do.
 // Only a deliberate POST from this page changes anything, because mail scanners
 // "click" every link in an email, and a GET that changed data would be triggered by them.
@@ -53,3 +54,4 @@ module.exports = async (req, res) => {
     return res.status(400).send(page(`<h1>That didn't work.</h1><p class="meta">${esc(e.message)}</p>`));
   }
 };
+module.exports = withSentry(module.exports);

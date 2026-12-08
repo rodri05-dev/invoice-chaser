@@ -1,3 +1,4 @@
+const { withSentry } = require('../../lib/sentry');
 // Vercel cron fires this on Monday mornings. Open it in a browser to see it:
 //   ?secret=...&preview=1   shows the report as a web page without sending anything
 //   ?secret=...&force=1     sends it again even if this week's report already went out
@@ -16,3 +17,4 @@ module.exports = async (req, res) => {
     res.status(500).json({ error: e.message });
   }
 };
+module.exports = withSentry(module.exports);

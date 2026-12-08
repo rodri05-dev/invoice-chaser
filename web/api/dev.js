@@ -1,3 +1,4 @@
+const { withSentry } = require('../lib/sentry');
 // Test tools. OFF unless ENABLE_DEV_TOOLS=true, and always behind CRON_CHECK_SECRET. Remove the env var before going live.
 //   /api/dev?tool=classify&secret=...&text=we+will+pay+on+Friday&invoice=INV-1001&amount=1250&overdue=15
 //        -> what the AI reads and what the system would DO (touches no data)
@@ -46,3 +47,4 @@ module.exports = async (req, res) => {
     return res.status(500).json({ error: e.message });
   }
 };
+module.exports = withSentry(module.exports);

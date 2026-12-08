@@ -1,3 +1,4 @@
+const { withSentry } = require('../lib/sentry');
 const { isDashboardAuthorized } = require('../lib/auth');
 const { performAction, ACTIONS } = require('../lib/actions');
 
@@ -13,3 +14,4 @@ module.exports = async (req, res) => {
     res.status(400).json({ error: e.message });
   }
 };
+module.exports = withSentry(module.exports);

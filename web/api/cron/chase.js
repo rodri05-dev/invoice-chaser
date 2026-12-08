@@ -1,3 +1,4 @@
+const { withSentry } = require('../../lib/sentry');
 // Triggered by cron-job.org every 15 minutes (and by Vercel's daily cron as a backup).
 // Manual:  /api/cron/chase?secret=...&dry=1&force=1  -> preview what WOULD be sent, ignoring the sending window.
 const { isCronAuthorized } = require('../../lib/auth');
@@ -15,3 +16,4 @@ module.exports = async (req, res) => {
     res.status(500).json({ error: e.message });
   }
 };
+module.exports = withSentry(module.exports);

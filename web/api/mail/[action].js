@@ -1,3 +1,4 @@
+const { withSentry } = require('../../lib/sentry');
 // ONE function for every Microsoft-mailbox page (so we stay under Vercel's free 12-function limit):
 //   /api/mail/connect?secret=...   start the Microsoft sign-in (you, the owner, open this in a browser)
 //   /api/mail/callback             where Microsoft sends you back (protected by a signed cookie, no secret needed)
@@ -105,3 +106,4 @@ module.exports = async (req, res) => {
     return res.status(auth ? 401 : 500).json({ error: e.message, ...(auth ? { hint: 'Open /api/mail/connect to reconnect the mailbox.' } : {}) });
   }
 };
+module.exports = withSentry(module.exports);

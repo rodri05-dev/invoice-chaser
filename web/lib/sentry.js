@@ -84,7 +84,11 @@ function holdResponseUntilSent(res) {
   res.__sentryHold = true;
   const realEnd = res.end;
   res.end = function (...args) {
-    res.__ended = true;
+    if (!res.__ended) {
+      res.__ended = true;
+      // used by withCheckIn: the "this job ran" message is queued before the response ends
+      if (typeof res.__beforeEnd === 'function') { try { res.__beforeEnd(res.statusCode); } catch (e) { /* never break a response */ } }
+    }
     flush(2000).then(() => realEnd.apply(res, args));
     return res;
   };
@@ -92,7 +96,7 @@ function holdResponseUntilSent(res) {
 
 // Wrap a route:  module.exports = withSentry(module.exports);
 function withSentry(handler) {
-  return async function sentryHandler(req, res) {
+  const wrapped = async function sentryHandler(req, res) {
     if (!enabled()) return handler(req, res);
     holdResponseUntilSent(res);
     try {
@@ -106,6 +110,27 @@ function withSentry(handler) {
       }
     }
   };
+  return Object.assign(wrapped, handler);   // keep any extra settings the route had (for example .config)
 }
 
-module.exports = { Sentry, captureError, withSentry, flush, enabled };
+// For jobs that cron-job.org calls on a schedule (Sentry "Cron Monitor"). Each real run tells Sentry
+// "I ran", so Sentry emails you when a run does NOT happen (schedule stopped, wrong secret, site down).
+// A 401/403/404/405 answer is not a real run, so it sends nothing and Sentry counts it as missed.
+//   module.exports = withSentry(withCheckIn('my-job', { schedule: {...} }, module.exports));
+function withCheckIn(slug, monitorConfig, handler) {
+  const wrapped = async function checkedHandler(req, res) {
+    if (!enabled()) return handler(req, res);
+    const started = Date.now();
+    res.__beforeEnd = code => {
+      if ([401, 403, 404, 405].includes(code)) return;
+      Sentry.captureCheckIn(
+        { monitorSlug: slug, status: code < 400 ? 'ok' : 'error', duration: (Date.now() - started) / 1000 },
+        monitorConfig
+      );
+    };
+    return handler(req, res);
+  };
+  return Object.assign(wrapped, handler);
+}
+
+module.exports = { Sentry, captureError, withSentry, withCheckIn, flush, enabled };

@@ -1,3 +1,4 @@
+const { withSentry } = require('../../lib/sentry');
 // Triggered by cron-job.org every 5 minutes: reads new replies in the Gmail inbox.
 const { isCronAuthorized } = require('../../lib/auth');
 const { withJob } = require('../../lib/lock');
@@ -12,3 +13,4 @@ module.exports = async (req, res) => {
     res.status(500).json({ error: e.message });
   }
 };
+module.exports = withSentry(module.exports);

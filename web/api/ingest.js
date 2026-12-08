@@ -1,3 +1,4 @@
+const { withSentry } = require('../lib/sentry');
 // POST here from Make / Zapier / n8n, a script, or the dashboard.
 // Authorization: Bearer <INGEST_API_KEY>
 const { isIngestAuthorized } = require('../lib/auth');
@@ -14,3 +15,4 @@ module.exports = async (req, res) => {
     res.status(400).json({ ok: false, error: e.message });
   }
 };
+module.exports = withSentry(module.exports);
