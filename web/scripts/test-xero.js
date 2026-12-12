@@ -5,6 +5,7 @@ process.env.ACTION_SECRET = process.env.ACTION_SECRET || 'test-secret-test-secre
 process.env.XERO_TOKEN_KEY = '0123456789abcdef'.repeat(4);
 
 const assert = require('assert');
+const { _judge } = require('../lib/xero/guard');
 const { encrypt, decrypt } = require('../lib/xero/crypto');
 const { _t } = require('../lib/xero/sync');
 const { xeroMs, dateOnly, cents, contactDetails, MAP, balanceOff } = _t;
@@ -50,6 +51,15 @@ test('contact: no email anywhere gives null; main email wins', () => {
 test('contact: only a mobile number is kept', () => {
   eq(contactDetails({ Name: 'X', Phones: [{ PhoneType: 'MOBILE', PhoneCountryCode: '44', PhoneAreaCode: '', PhoneNumber: '7123456789' }] }).phone, '+447123456789');
   eq(contactDetails({ Name: 'X', Phones: [{ PhoneType: 'DEFAULT', PhoneNumber: '12345678' }] }).phone, null);
+});
+
+test('guard: no Xero never blocks; fresh is fine; old, never synced or disconnected is blocked', () => {
+  const now = Date.parse('2026-12-12T12:00:00Z');
+  eq(_judge(null, now, 6).stale, false);
+  eq(_judge({ status: 'connected', last_ok_at: '2026-12-12T10:00:00Z' }, now, 6).stale, false);
+  eq(_judge({ status: 'connected', last_ok_at: '2026-12-12T04:00:00Z' }, now, 6).stale, true);
+  eq(_judge({ status: 'connected', last_ok_at: null }, now, 6).stale, true);
+  eq(_judge({ status: 'needs_reconnect', last_ok_at: '2026-12-12T11:00:00Z' }, now, 6).stale, true);
 });
 
 console.log(failures.length ? failures.join('\n') : '');

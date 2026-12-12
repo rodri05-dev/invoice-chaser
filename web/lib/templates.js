@@ -65,6 +65,12 @@ function tableHtml(r) {
 const wrapHtml = inner => `<div style="font:15px/1.6 -apple-system,Segoe UI,Helvetica,Arial,sans-serif;color:#1c2421;max-width:580px">${inner}</div>`;
 const p = t => `<p style="margin:0 0 12px;white-space:pre-line">${esc(t)}</p>`;
 
+// A clear "Pay online" button for every invoice that has a payment link (for Xero: Xero's own invoice page with its Pay now button).
+// The link is stored on the invoice by the Xero sync. Invoices without a link simply get no button.
+const payButtons = r => r.filter(x => x.url).slice(0, 5).map(x =>
+  `<p style="margin:0 0 12px"><a href="${esc(x.url)}" style="display:inline-block;padding:10px 16px;background:#1c2421;color:#fff;border-radius:3px;text-decoration:none;font-size:14px">${r.length === 1 ? 'Pay this invoice online' : `Pay ${esc(x.number)} online (${esc(x.amount)})`}</a></p>`
+).join('');
+
 function signOff(cfg) { return `Thank you,\n${cfg.business.signOff}\n${cfg.business.name}`; }
 
 function renderReminder({ tone, customer, invoices, cfg, today }) {
@@ -83,7 +89,7 @@ function renderReminder({ tone, customer, invoices, cfg, today }) {
     ...(pay ? ['', pay] : []), ...(fee ? ['', fee] : []), ...(interestNote ? ['', interestNote] : []),
     '', c.close(ctx), '', signOff(cfg)
   ].join('\n');
-  const html = wrapHtml(p(greeting(customer)) + p(c.intro(ctx)) + tableHtml(r) + (pay ? p(pay) : '') + (fee ? p(fee) : '') + (interestNote ? p(interestNote) : '') + p(c.close(ctx)) + p(signOff(cfg)));
+  const html = wrapHtml(p(greeting(customer)) + p(c.intro(ctx)) + tableHtml(r) + payButtons(r) + (pay ? p(pay) : '') + (fee ? p(fee) : '') + (interestNote ? p(interestNote) : '') + p(c.close(ctx)) + p(signOff(cfg)));
   return { subject, text, html };
 }
 

@@ -26,13 +26,14 @@ module.exports = async (req, res) => {
       interest: interestForInvoice(i, { today, cfg })          // null while STATUTORY_INTEREST_MODE is off
     })).sort((a, b) => b.late - a.late).slice(0, 500);
 
-    const [replies, events, jobs, ai, tasks] = await Promise.all([
+    const [replies, events, jobs, ai, tasks, xero] = await Promise.all([
       supabase.from('inbound_messages').select('id, channel, from_address, subject, body_text, intent, confidence, ai_result, needs_human, action_taken, kind, created_at, customers(name)').order('created_at', { ascending: false }).limit(30),
       supabase.from('events').select('type, details, created_at, invoices(invoice_number), customers(name)').order('created_at', { ascending: false }).limit(60),
       supabase.from('jobs').select('job, last_run_at, last_ok, last_summary'),
       usageSummary(),                                 // today's AI tokens; null if the ai_usage table is missing
       supabase.from('tasks').select('id, invoice_id, customer_id, category, status, assignee_email, note, due_date, created_at, invoices(invoice_number, amount_cents, amount_paid_cents, amount_credited_cents, currency), customers(name)')
-        .in('status', OPEN_TASKS).order('created_at')          // {data:null} if the tasks table is not there yet: the tab just stays empty
+        .in('status', OPEN_TASKS).order('created_at'),         // {data:null} if the tasks table is not there yet: the tab just stays empty
+      supabase.from('accounting_connections').select('tenant_name, status, last_ok_at').eq('provider', 'xero').maybeSingle()   // data:null until Xero is connected
     ]);
 
     const disputes = (tasks.data || []).map(t => {
@@ -47,7 +48,7 @@ module.exports = async (req, res) => {
     res.status(200).json({
       business: cfg.business.name, currency: cfg.business.currency, locale: cfg.business.locale,
       dryRun: cfg.dryRun, testOverride: !!cfg.testEmailOverride, today, interestOn: cfg.interest.mode !== 'off',
-      metrics, attention, invoices, stats, ai, disputes,
+      metrics, attention, invoices, stats, ai, disputes, xero: xero.data || null,
       replies: replies.data || [], events: events.data || [], jobs: jobs.data || []
     });
   } catch (e) {

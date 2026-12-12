@@ -237,6 +237,19 @@ test('templates: acknowledgements', () => {
   assert(T.renderAck({ kind: 'invoice_copy', customer: cust(), invoices: [inv({ invoice_url: 'https://x.test' })], cfg, today: TODAY }).text.includes('https://x.test'));
 });
 
+test('templates: a pay button appears only for invoices that have a pay link', () => {
+  const withLink = T.renderReminder({ tone: 'friendly', customer: cust(), invoices: [inv({ invoice_url: 'https://pay.test/1' })], cfg, today: TODAY });
+  assert(withLink.html.includes('Pay this invoice online') && withLink.html.includes('href="https://pay.test/1"'));
+  const noLink = T.renderReminder({ tone: 'friendly', customer: cust(), invoices: [inv()], cfg, today: TODAY });
+  assert(!noLink.html.includes('online</a>'));
+});
+test('templates: several invoices get one pay button each, and a hostile link is escaped', () => {
+  const two = T.renderReminder({ tone: 'firm', customer: cust(), invoices: [inv({ id: 'a', invoice_number: 'INV-A', invoice_url: 'https://pay.test/a' }), inv({ id: 'b', invoice_number: 'INV-B', invoice_url: 'https://pay.test/b' })], cfg, today: TODAY });
+  assert(two.html.includes('Pay INV-A online') && two.html.includes('Pay INV-B online'));
+  const bad = T.renderReminder({ tone: 'friendly', customer: cust(), invoices: [inv({ invoice_url: 'https://x.test/"><script>alert(1)</script>' })], cfg, today: TODAY });
+  assert(!bad.html.includes('<script>'));
+});
+
 // ---------- metrics ----------
 test('metrics: aging buckets, totals, collected, attention list', () => {
   const list = [
